@@ -1,6 +1,6 @@
 "use client"
 
-import { useSyncExternalStore, useCallback } from "react"
+import { useSyncExternalStore } from "react"
 import {
   type Transaction,
   type Alert,
@@ -19,11 +19,19 @@ interface Store {
   settings: Settings
 }
 
+const emptyStore: Store = {
+  transactions: [],
+  alerts: [],
+  predictions: [],
+  settings: { fraudThreshold: 0.6 },
+}
+
 let store: Store | null = null
 let listeners: Set<() => void> = new Set()
 
 function getStore(): Store {
   if (!store) {
+    if (typeof window === "undefined") return emptyStore
     const { transactions, predictions, alerts } = generateInitialData(60)
     store = {
       transactions,
@@ -96,7 +104,7 @@ export function useTransactions(): Transaction[] {
   return useSyncExternalStore(
     subscribe,
     () => getStore().transactions,
-    () => getStore().transactions
+    () => emptyStore.transactions
   )
 }
 
@@ -104,7 +112,7 @@ export function useAlerts(): Alert[] {
   return useSyncExternalStore(
     subscribe,
     () => getStore().alerts,
-    () => getStore().alerts
+    () => emptyStore.alerts
   )
 }
 
@@ -112,7 +120,7 @@ export function usePredictions(): FraudPrediction[] {
   return useSyncExternalStore(
     subscribe,
     () => getStore().predictions,
-    () => getStore().predictions
+    () => emptyStore.predictions
   )
 }
 
@@ -120,7 +128,7 @@ export function useSettings(): Settings {
   return useSyncExternalStore(
     subscribe,
     () => getStore().settings,
-    () => getStore().settings
+    () => emptyStore.settings
   )
 }
 
