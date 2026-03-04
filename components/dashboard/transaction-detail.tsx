@@ -15,6 +15,7 @@ import {
   getRiskLevel,
   formatCurrency,
 } from "@/lib/fraud-data"
+import { MapPin, CreditCard, Tag, Clock, Cpu, Info } from "lucide-react"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, Tooltip } from "recharts"
 
 interface TransactionDetailProps {
@@ -44,18 +45,40 @@ export function TransactionDetail({
         .slice(0, 10)
     : []
 
+  const detailItems = [
+    { label: "Amount", value: formatCurrency(transaction.amount, transaction.currency), icon: CreditCard },
+    { label: "Card", value: transaction.cardId, icon: CreditCard },
+    { label: "Location", value: transaction.location, icon: MapPin },
+    { label: "Category", value: transaction.merchantCategory, icon: Tag },
+    {
+      label: "Time",
+      value: new Date(transaction.time).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      icon: Clock,
+    },
+    {
+      label: "Fraud Score",
+      value: `${(transaction.fraudProbability * 100).toFixed(1)}%`,
+      icon: Info,
+    },
+  ]
+
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent className="w-full sm:max-w-lg bg-card border-border/50 overflow-y-auto">
-        <SheetHeader className="pb-4">
+      <SheetContent className="w-full sm:max-w-lg bg-card border-border/50 overflow-y-auto p-0">
+        <SheetHeader className="p-6 pb-4">
           <SheetTitle className="flex items-center gap-3 text-foreground">
-            <span className="font-mono">{transaction.id}</span>
+            <span className="font-mono text-base">{transaction.id}</span>
             <Badge
               className={cn(
-                "text-[10px] uppercase tracking-wide border-0",
-                risk === "low" && "bg-success/15 text-success",
-                risk === "medium" && "bg-warning/15 text-warning",
-                risk === "high" && "bg-destructive/15 text-destructive"
+                "text-[10px] font-semibold uppercase tracking-wider border-0 rounded-md",
+                risk === "low" && "bg-success/12 text-success",
+                risk === "medium" && "bg-warning/12 text-warning",
+                risk === "high" && "bg-destructive/12 text-destructive"
               )}
             >
               {risk} risk
@@ -63,44 +86,44 @@ export function TransactionDetail({
           </SheetTitle>
         </SheetHeader>
 
-        <div className="flex flex-col gap-6 px-1">
-          {/* Overview */}
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { label: "Amount", value: formatCurrency(transaction.amount, transaction.currency) },
-              { label: "Card", value: transaction.cardId },
-              { label: "Location", value: transaction.location },
-              { label: "Category", value: transaction.merchantCategory },
-              {
-                label: "Time",
-                value: new Date(transaction.time).toLocaleString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }),
-              },
-              {
-                label: "Fraud Probability",
-                value: `${(transaction.fraudProbability * 100).toFixed(1)}%`,
-              },
-            ].map((item) => (
-              <div key={item.label} className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {item.label}
-                </span>
-                <span className="text-sm font-medium text-foreground">{item.value}</span>
+        <div className="flex flex-col gap-6 px-6 pb-6">
+          {/* Overview grid */}
+          <div className="grid grid-cols-2 gap-3">
+            {detailItems.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-start gap-3 rounded-lg bg-muted/30 p-3"
+              >
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/60">
+                  <item.icon className="size-3.5 text-muted-foreground" />
+                </div>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    {item.label}
+                  </span>
+                  <span className="text-sm font-medium text-foreground truncate">{item.value}</span>
+                </div>
               </div>
             ))}
           </div>
 
           {/* Score bar */}
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Risk Score</span>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+          <div className="flex flex-col gap-3 rounded-xl border border-border/40 p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-foreground">Risk Assessment</span>
+              <span className={cn(
+                "text-lg font-bold font-mono tabular-nums",
+                risk === "low" && "text-success",
+                risk === "medium" && "text-warning",
+                risk === "high" && "text-destructive"
+              )}>
+                {(transaction.fraudProbability * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted/60">
               <div
                 className={cn(
-                  "h-full rounded-full transition-all",
+                  "h-full rounded-full transition-all duration-700 ease-out",
                   risk === "low" && "bg-success",
                   risk === "medium" && "bg-warning",
                   risk === "high" && "bg-destructive"
@@ -108,31 +131,37 @@ export function TransactionDetail({
                 style={{ width: `${transaction.fraudProbability * 100}%` }}
               />
             </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground">
-              <span>0% (Safe)</span>
-              <span>100% (Fraud)</span>
+            <div className="flex justify-between text-[10px] text-muted-foreground/60">
+              <span>0% Safe</span>
+              <span>50% Suspicious</span>
+              <span>100% Fraud</span>
             </div>
           </div>
 
           {prediction && (
             <>
-              <Separator className="bg-border/50" />
+              <Separator className="bg-border/40" />
 
               {/* Model info */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Model Version</span>
-                <span className="text-xs font-mono text-foreground">{prediction.modelVersion}</span>
+              <div className="flex items-center gap-3 rounded-lg bg-primary/5 border border-primary/10 px-4 py-3">
+                <Cpu className="size-4 text-primary" />
+                <div className="flex flex-col">
+                  <span className="text-xs font-medium text-foreground">Model Inference</span>
+                  <span className="text-[11px] text-muted-foreground font-mono">{prediction.modelVersion}</span>
+                </div>
               </div>
 
               {/* XAI chart */}
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Feature Contributions (XAI)
-                </span>
-                <p className="text-[10px] text-muted-foreground">
-                  Red bars increase fraud risk, green bars decrease it.
-                </p>
-                <div className="h-64">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-foreground">
+                    Feature Contributions (XAI)
+                  </span>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Positive values (red) increase fraud likelihood. Negative values (green) decrease it.
+                  </p>
+                </div>
+                <div className="h-72 rounded-lg bg-muted/15 p-3">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={explanationData}
@@ -157,14 +186,15 @@ export function TransactionDetail({
                         contentStyle={{
                           background: "var(--color-popover)",
                           border: "1px solid var(--color-border)",
-                          borderRadius: "6px",
+                          borderRadius: "8px",
                           fontSize: "11px",
                           color: "var(--color-popover-foreground)",
+                          boxShadow: "0 8px 30px -10px rgba(0,0,0,0.4)",
                         }}
                       />
-                      <Bar dataKey="value" radius={[2, 2, 2, 2]}>
+                      <Bar dataKey="value" radius={[3, 3, 3, 3]}>
                         {explanationData.map((entry, index) => (
-                          <Cell key={index} fill={entry.fill} />
+                          <Cell key={index} fill={entry.fill} opacity={0.85} />
                         ))}
                       </Bar>
                     </BarChart>
